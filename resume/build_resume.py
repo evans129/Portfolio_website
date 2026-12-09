@@ -1,12 +1,10 @@
 """Build ATS-friendly resume files from src/data/resume.json.
 
 Outputs
-  public/files/<Name>_Resume.pdf            1-page resume, no phone number (served by the website)
-  public/files/<Name>_Resume_Detailed.pdf   2-page resume, no phone number (served by the website)
+  public/files/<Name>_Resume.pdf            1-page resume (served by the website)
+  public/files/<Name>_Resume_Detailed.pdf   2-page resume (served by the website)
   public/files/*-page<N>.webp               page previews shown on the website's Resume page
   src/data/resume-files.json                manifest of the public PDFs and their preview images
-  resume/private/*.docx|*.pdf               same two versions WITH phone number (git-ignored),
-                                            only when --phone or RESUME_PHONE is provided
 
 Layout rules (ATS-safe): single column, standard section headings, Calibri, real text only,
 no tables, text boxes, images, icons, headers, or footers. Each variant is auto-fitted to its
@@ -19,7 +17,6 @@ from __future__ import annotations
 import argparse
 import datetime as dt
 import json
-import os
 import shutil
 import sys
 import tempfile
@@ -41,7 +38,6 @@ ROOT = RESUME_DIR.parent
 DATA_FILE = ROOT / "src" / "data" / "resume.json"
 MANIFEST_FILE = ROOT / "src" / "data" / "resume-files.json"
 PUBLIC_DIR = ROOT / "public" / "files"
-PRIVATE_DIR = RESUME_DIR / "private"
 
 FONT = "Calibri"
 EN_DASH = "\u2013"
@@ -194,7 +190,7 @@ class ResumeDocument:
         return p
 
 
-def build_document(data: dict, variant: str, layout: Layout, phone: str | None) -> Document:
+def build_document(data: dict, variant: str, layout: Layout) -> Document:
     rd = ResumeDocument(layout)
     basics = data["basics"]
     body = layout.body
@@ -206,10 +202,8 @@ def build_document(data: dict, variant: str, layout: Layout, phone: str | None) 
     rd.run(p, basics["resumeHeadline"], size=body + 0.5)
 
     p = rd.paragraph(align=WD_ALIGN_PARAGRAPH.CENTER)
-    contact = [f"{basics['location']} ({basics['relocation']})"]
-    if phone:
-        contact.append(phone)
-    rd.run(p, " | ".join(contact), size=small)
+    rd.run(p, f"{basics['location']} ({basics['relocation']}) | {basics['phone']} | ", size=small)
+    rd.link(p, f"mailto:{basics['email']}", basics["email"], size=small)
     p = rd.paragraph(align=WD_ALIGN_PARAGRAPH.CENTER)
     for i, link in enumerate(l for l in basics["links"] if not l.get("website")):
         if i:
@@ -345,12 +339,11 @@ class Word:
             doc.Close(0)
 
 
-def render(data: dict, variant: str, phone: str | None, word: Word, workdir: Path) -> tuple[Path, Path, Layout, int]:
+def render(data: dict, variant: str, word: Word, workdir: Path) -> tuple[Path, Layout, int]:
     budget = VARIANT_PAGES[variant]
-    kind = "private" if phone else "public"
-    docx = workdir / f"{variant}-{kind}.docx"
+    docx = workdir / f"{variant}.docx"
     for layout in LAYOUTS:
-        build_document(data, variant, layout, phone).save(docx)
+        build_document(data, variant, layout).save(docx)
         pages = word.page_count(docx)
         if pages <= budget:
             break
@@ -364,7 +357,7 @@ def render(data: dict, variant: str, phone: str | None, word: Word, workdir: Pat
     pdf_pages = len(PdfReader(pdf).pages)
     if pdf_pages > budget:
         sys.exit(f"Exported {variant}-page PDF has {pdf_pages} pages; expected at most {budget}.")
-    return docx, pdf, layout, pdf_pages
+    return pdf, layout, pdf_pages
 
 
 def render_previews(pdf: Path) -> list[Path]:
@@ -387,12 +380,7 @@ def render_previews(pdf: Path) -> list[Path]:
 
 
 def main() -> None:
-    parser = argparse.ArgumentParser(description="Build ATS-friendly resume PDFs/DOCX from src/data/resume.json")
-    parser.add_argument(
-        "--phone",
-        default=os.environ.get("RESUME_PHONE"),
-        help="Phone number for the private copies in resume/private (default: RESUME_PHONE env var). Never committed.",
-    )
+    parser = argparse.ArgumentParser(description="Build ATS-friendly resume PDFs from src/data/resume.json")
     parser.add_argument("--variant", choices=["one", "two", "all"], default="all")
     parser.add_argument("--print-text", action="store_true", help="Print the text an ATS would extract from each public PDF")
     args = parser.parse_args()
@@ -406,7 +394,7 @@ def main() -> None:
     PUBLIC_DIR.mkdir(parents=True, exist_ok=True)
     with tempfile.TemporaryDirectory() as tmp, Word() as word:
         for variant in variants:
-            _, pdf, layout, pages = render(data, variant, None, word, Path(tmp))
+            pdf, layout, pages = render(data, variant, word, Path(tmp))
             target = PUBLIC_DIR / f"{file_names[variant]}.pdf"
             shutil.copyfile(pdf, target)
             previews = render_previews(target)
@@ -415,13 +403,6 @@ def main() -> None:
             if args.print_text:
                 print("\n".join(page.extract_text() for page in PdfReader(target).pages))
                 print("-" * 80)
-            if args.phone:
-                PRIVATE_DIR.mkdir(parents=True, exist_ok=True)
-                docx, pdf, layout, pages = render(data, variant, args.phone, word, Path(tmp))
-                for source, suffix in ((docx, ".docx"), (pdf, ".pdf")):
-                    target = PRIVATE_DIR / f"{file_names[variant]}{suffix}"
-                    shutil.copyfile(source, target)
-                    print(f"[private] {target.relative_to(ROOT)}  ({pages} page(s), {layout.body} pt)")
 
     MANIFEST_FILE.write_text(json.dumps(manifest, indent=2) + "\n", encoding="utf-8")
     print(f"[public]  {MANIFEST_FILE.relative_to(ROOT)}")

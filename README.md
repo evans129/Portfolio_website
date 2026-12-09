@@ -39,14 +39,7 @@ npm run build      # production build in build/
    ```
 
    This writes `public/files/Devansh_Kumar_Resume.pdf` (1 page) and `public/files/Devansh_Kumar_Resume_Detailed.pdf` (2 pages), their page previews, and `src/data/resume-files.json`. Each version is auto-fitted to its page budget (body text never below 10 pt). The build fails with a message if the content doesn't fit.
-3. **Private copies with a phone number** (for job applications) are only generated when you pass the number at run time. They're written to `resume/private/`, which is git-ignored:
-
-   ```powershell
-   $env:RESUME_PHONE = "<your phone number>"; npm run resume
-   ```
-
-   Never put the phone number or an email address in `resume.json`. Unit tests fail if the public data contains either.
-4. Run `python resume/build_resume.py --print-text` to see the plain text an applicant tracking system (ATS) would extract.
+3. Run `python resume/build_resume.py --print-text` to see the plain text an applicant tracking system (ATS) would extract.
 
 The resume layout follows common ATS guidance:
 

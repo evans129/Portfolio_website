@@ -1,11 +1,13 @@
 {
-  "updated": "November 2026",
+  "updated": "December 2026",
   "basics": {
     "name": "Devansh Kumar",
     "headline": "Software Engineer II at Microsoft",
     "resumeHeadline": "Software Engineer II | Backend, Cloud, and AI Systems",
     "location": "Hyderabad, India",
     "relocation": "Open to relocation",
+    "phone": "+91 91109 98827",
+    "email": "devanshkumarwrk@gmail.com",
     "links": [
       {
         "label": "LinkedIn",
@@ -431,7 +433,7 @@
   ],
   "leadership": [
     {
-      "text": "Mentored new hires as the team doubled; led the team's Graph API design reviews; Cosmos DB expert.",
+      "text": "Mentored new hires as the team doubled; led the team's Graph API design reviews.",
       "variants": [
         "one"
       ]
@@ -443,7 +445,7 @@
       ]
     },
     {
-      "text": "Cosmos DB subject-matter expert and point of contact for the team's Microsoft Graph API design reviews; ran training sessions on Graph, Azure Data Explorer APIs, and AI tools.",
+      "text": "Point of contact for the team's Microsoft Graph API design reviews; ran training sessions on Graph, Azure Data Explorer APIs, and AI tools.",
       "variants": [
         "two"
       ]
