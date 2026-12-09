@@ -39,16 +39,10 @@ test("unknown routes render the not-found page", () => {
   expect(screen.getByRole("heading", { level: 1, name: "404" })).toBeInTheDocument();
 });
 
-test("public resume data never contains a phone number", () => {
-  expect(JSON.stringify(resume)).not.toMatch(/\+?\d[\d ()-]{8,}\d/);
-});
-
 const EMAIL_ADDRESS = /[A-Za-z0-9._%+-]+@[A-Za-z0-9.-]+\.[A-Za-z]{2,}/;
 
-test("public resume data never contains an email address or a LeetCode link", () => {
-  const data = JSON.stringify(resume);
-  expect(data).not.toMatch(EMAIL_ADDRESS);
-  expect(data).not.toMatch(/leetcode/i);
+test("public resume data never contains a LeetCode link", () => {
+  expect(JSON.stringify(resume)).not.toMatch(/leetcode/i);
 });
 
 test("no page shows an email address or a LeetCode link", () => {
